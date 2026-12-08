@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diario piel">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EDF1F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12191D" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Diario de piel</title>
+<style>
+:root{
+  --bg:#EDF1F2; --surface:#FFFFFF; --ink:#1B2A33; --muted:#5D6B73; --line:#D5DDE0;
+  --accent:#2C6E73; --accent-ink:#FFFFFF; --accent-soft:#D6E8E9;
+  --l0:#8FB3A0; --l1:#E8C062; --l2:#E58A4E; --l3:#C2405A;
+  --s1:#2C6E73; --s2:#4E74C4; --s3:#B07A2E; --s4:#9A5B9E;
+  --dawn:#F6E7C8; --day:#DCEBEF; --dusk:#DCDDF0;
+  --warn-bg:#FBEEDB; --warn-ink:#7A4A12; --urgent-bg:#F7DDE2; --urgent-ink:#8A1F35;
+  --radius-s:10px; --radius-m:16px; --radius-l:22px;
+  --round: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12191D; --surface:#1B252A; --ink:#E6EDEF; --muted:#9AA9B0; --line:#2C393F;
+    --accent:#6FB4B9; --accent-ink:#0E2224; --accent-soft:#21393C;
+    --l0:#5F8B74; --l1:#C9A24B; --l2:#D07A43; --l3:#D4566F;
+    --s1:#6FB4B9; --s2:#8FA9E6; --s3:#D3A15A; --s4:#C48BC8;
+    --dawn:#3A3324; --day:#22343A; --dusk:#2A2B40;
+    --warn-bg:#3A2E1C; --warn-ink:#F0C68A; --urgent-bg:#40202A; --urgent-ink:#F4A9B8;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--round);margin:0;font-weight:700;letter-spacing:-.01em}
+h2{font-size:20px}
+h3{font-size:17px}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.caption{font-size:13px;color:var(--muted)}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  padding:calc(env(safe-area-inset-top) + 10px) 18px 10px;border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto}
+.datebig{font-family:var(--round);font-size:40px;font-weight:800;line-height:1;min-width:1.2em;font-variant-numeric:tabular-nums}
+.datetxt{flex:1;line-height:1.2}
+.datetxt b{display:block;font-family:var(--round);font-size:19px;text-transform:capitalize}
+.datetxt span{font-size:14px;color:var(--muted)}
+.title{flex:1;font-size:28px;font-family:var(--round);font-weight:800}
+.iconbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
+.iconbtn svg{width:20px;height:20px}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:15px}
+.saved{font-size:13px;color:var(--muted);opacity:0;transition:opacity .3s}
+.saved.on{opacity:1}
+
+main{max-width:640px;margin:0 auto;padding:14px 16px 24px}
+section.block{margin:0 0 22px}
+section.block > h2{margin:0 0 10px;padding-left:2px}
+.panel{background:var(--surface);border-radius:var(--radius-m);padding:14px;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.stack > * + *{margin-top:12px}
+.hint{font-size:14px;color:var(--muted);margin:6px 2px 0}
+
+/* Photo strip: the memorable element */
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;aspect-ratio:3/4;border-radius:var(--radius-l);border:none;padding:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:flex-start}
+.slot.manana{background:var(--dawn)} .slot.tarde{background:var(--day)} .slot.noche{background:var(--dusk)}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot .lab{position:relative;margin:8px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--surface) 85%,transparent);font-size:14px;font-weight:600;font-family:var(--round)}
+.slot .plus{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);opacity:.55}
+.slot .plus svg{width:34px;height:34px}
+.slot .ref{position:absolute;top:8px;right:8px;background:var(--accent);color:var(--accent-ink);font-size:12px;border-radius:999px;padding:2px 8px}
+
+/* Severity scale */
+.sym{padding:12px 0;border-top:1px solid var(--line)}
+.sym:first-child{border-top:none;padding-top:2px}
+.sym .name{font-weight:600}
+.sym .desc{font-size:14px;color:var(--muted)}
+.scale{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.scale button{border:1.5px solid var(--line);background:var(--surface);border-radius:var(--radius-s);padding:9px 2px;font-size:14px;line-height:1.1}
+.scale button .n{display:block;font-family:var(--round);font-weight:800;font-size:18px}
+.scale button.on{border-color:transparent;color:#1B2A33}
+.scale button.on.v0{background:var(--l0)} .scale button.on.v1{background:var(--l1)}
+.scale button.on.v2{background:var(--l2)} .scale button.on.v3{background:var(--l3);color:#fff}
+.scale.plain button.on{background:var(--accent);color:var(--accent-ink)}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-size:15px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip.off{opacity:.55}
+.chip .cnt{font-weight:700;margin-left:4px}
+
+/* Stepper */
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font-size:22px;line-height:1}
+.stepper .val{min-width:64px;white-space:nowrap;text-align:center;font-family:var(--round);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.field:first-child{border-top:none;padding-top:0}
+.field .lbl{font-weight:600}
+
+textarea,input[type=text],input[type=date],input[type=time],select{width:100%;border:1.5px solid var(--line);background:var(--surface);border-radius:var(--radius-s);padding:10px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0}
+.switch{position:relative;width:52px;height:32px;border-radius:999px;background:var(--line);border:none;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch.on{background:var(--accent)} .switch.on::after{transform:translateX(20px)}
+
+/* Recommendations */
+.recs{display:grid;gap:8px}
+.rec{border-radius:var(--radius-m);padding:12px 14px;background:var(--accent-soft);font-size:15px}
+.rec.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.rec.urgent{background:var(--urgent-bg);color:var(--urgent-ink);font-weight:600}
+.rec b{display:block;font-family:var(--round);margin-bottom:2px}
+.rec button{margin-top:8px}
+.rec.ask{background:var(--surface);border:2px solid var(--accent)}
+.rec.ask .chip{margin-top:0}
+.ev{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:start;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);padding:11px 0}
+.ev:first-child{border-top:none;padding-top:2px}
+.ev .tm{font-family:var(--round);font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.ev .bd{display:flex;flex-direction:column}
+.ev .tt{font-weight:600}
+.ev .ds{font-size:14px;color:var(--muted)}
+.ev .fu{font-size:12.5px;border-radius:999px;padding:3px 9px;white-space:nowrap;background:var(--line)}
+.ev .fu.pend{background:var(--accent-soft);color:var(--accent)}
+.ev .fu.a-mejor{background:var(--l0);color:#1B2A33} .ev .fu.a-igual{background:var(--l1);color:#1B2A33} .ev .fu.a-peor{background:var(--l3);color:#fff}
+.chip.add{border-style:dashed}
+.stackbar{display:flex}
+.stackbar i{border-radius:0}
+
+details.panel summary{font-weight:600;cursor:pointer;list-style:none}
+details.panel summary::-webkit-details-marker{display:none}
+details.panel summary::after{content:"+";float:right;font-size:20px;line-height:1;color:var(--muted)}
+details.panel[open] summary::after{content:"−"}
+
+.btn{border:none;border-radius:var(--radius-s);padding:12px 16px;font-weight:600;background:var(--accent);color:var(--accent-ink);width:100%}
+.btn.sec{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.btn.danger{background:var(--surface);color:var(--l3);border:1.5px solid var(--l3)}
+.btn + .btn{margin-top:8px}
+.btn.inline{width:auto;padding:8px 14px}
+
+/* Tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+  background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted);padding:4px 0}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--accent);font-weight:600}
+
+/* Chart & calendar */
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.seg button{border:none;background:none;padding:7px 12px;font-size:14px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.legend button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-size:13px;display:flex;align-items:center;gap:6px}
+.legend button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend button.hide{opacity:.4}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{font-size:12px;color:var(--muted);text-align:center}
+.cal button{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:14px;padding:0;position:relative;font-variant-numeric:tabular-nums}
+.cal button.empty{visibility:hidden}
+.cal button.today{outline:2px solid var(--accent);outline-offset:-2px}
+.cal button.v0{background:var(--l0);border-color:transparent;color:#1B2A33}
+.cal button.v1{background:var(--l1);border-color:transparent;color:#1B2A33}
+.cal button.v2{background:var(--l2);border-color:transparent;color:#1B2A33}
+.cal button.v3{background:var(--l3);border-color:transparent;color:#fff}
+.cal button .dot{position:absolute;bottom:4px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor;opacity:.7}
+
+.find{padding:12px 0;border-top:1px solid var(--line)}
+.find:first-child{border-top:none;padding-top:0}
+.find .t{font-weight:600}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:6px;font-size:13px;color:var(--muted)}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px}
+
+.cmp img{width:100%;border-radius:var(--radius-m);display:block;background:var(--line)}
+.cmp .ph{aspect-ratio:3/4;border-radius:var(--radius-m);background:var(--line);display:grid;place-items:center;color:var(--muted);font-size:15px;text-align:center;padding:20px}
+
+/* Modal & toast */
+.backdrop{position:fixed;inset:0;z-index:50;background:rgba(10,20,25,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet img.big{width:100%;border-radius:var(--radius-m);display:block;margin-bottom:12px}
+.sheet iframe{width:100%;height:62vh;border:1px solid var(--line);border-radius:var(--radius-m);background:#fff}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+.banner{border-radius:var(--radius-m);padding:12px 14px;background:var(--warn-bg);color:var(--warn-ink);font-size:15px;margin-bottom:16px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top" id="top"></header>
+<main id="view"></main>
+<nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="photoInput" accept="image/*" hidden>
+<input type="file" id="restoreInput" accept=".json,application/json" hidden>
+
+<script>
+"use strict";
+/* ---------- Constants ---------- */
+const SYMS = [
+  {k:'parpados', n:'Párpados', d:'Rojez y picor', c:'--s1', hex:'#2C6E73'},
+  {k:'ojo', n:'Ojo seco', d:'Sequedad, arenilla, escozor', c:'--s2', hex:'#4E74C4'},
+  {k:'cuero', n:'Cuero cabelludo', d:'Picor o descamación', c:'--s3', hex:'#B07A2E'},
+  {k:'cara', n:'Cejas, barba y cara', d:'Rojez', c:'--s4', hex:'#9A5B9E'}
+];
+const LEVELS = ['Nada','Leve','Moderado','Intenso'];
+const SLOTS = [{k:'manana', n:'Mañana'},{k:'tarde', n:'Tarde'},{k:'noche', n:'Noche'}];
+const FLAGS = [
+  {k:'hinchazon', n:'Hinchazón que me cierra el ojo'},
+  {k:'dolor', n:'Dolor en el ojo o el párpado'},
+  {k:'vision', n:'Cambios en la visión'},
+  {k:'ampollas', n:'Ampollas o lesiones dolorosas'},
+  {k:'fiebre', n:'Fiebre'}
+];
+const ENVS = [{k:'oficina', n:'Oficina'},{k:'casa', n:'Casa'},{k:'fuera', n:'Fuera o viaje'}];
+const TAGS = [
+  {k:'esqui', n:'Esquí'},{k:'deporte', n:'Deporte con sudor'},{k:'casco', n:'Casco o gorro'},
+  {k:'avion', n:'Avión'},{k:'obras', n:'Obras o polvo'},{k:'sol', n:'Mucho sol'}
+];
+const SLEEPQ = ['Mala','Regular','Buena','Muy buena'];
+const EVT = {ducha:'Ducha', comida:'Comida', picor:'Picor o brote', otro:'Otro'};
+const REASONS = [{k:'picor', n:'Por picor'},{k:'rutina', n:'Rutina'},{k:'deporte', n:'Tras deporte o sudor'},{k:'otro', n:'Otro motivo'}];
+const FU = [{k:'mejor', n:'Mejor'},{k:'igual', n:'Igual'},{k:'peor', n:'Peor'}];
+const STRESS = ['Nada','Poco','Bastante','Mucho'];
+const MOOD = ['Mal','Regular','Bien','Muy bien'];
+const DEFAULT_PRODUCTS = [
+  {id:'elidel', name:'Elidel', kind:'med'},
+  {id:'kelual_champu', name:'Kelual DS champú', kind:'champu'},
+  {id:'urtekram', name:'Champú suave (Urtekram)', kind:'champu'},
+  {id:'cerave', name:'CeraVe Limpiador Hidratante', kind:'limpiador'},
+  {id:'avene', name:'Avène Tolérance loción', kind:'limpiador'},
+  {id:'vaselina', name:'Vaselina', kind:'crema'},
+  {id:'hylo', name:'Hylo Dual (gotas)', kind:'gotas'},
+  {id:'topialyse', name:'Topialyse Palpebral', kind:'crema', suspended:true}
+];
+const KINDS = {med:'Medicamento', crema:'Crema o pomada', champu:'Champú', limpiador:'Limpiador', gotas:'Gotas', otro:'Otro'};
+const DOW = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+const ICONS = {
+  hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  evo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l5-6 4 3 6-8 3 3"/></svg>',
+  fotos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>',
+  inf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>',
+  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+const TABS = [{k:'hoy',n:'Hoy',i:'hoy'},{k:'evo',n:'Evolución',i:'evo'},{k:'fotos',n:'Fotos',i:'fotos'},{k:'informe',n:'Informe',i:'inf'},{k:'ajustes',n:'Ajustes',i:'aj'}];
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()){
+    if (c == null || c === false) continue;
+    el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate()+n); return ymd(d); };
+const diffDays = (a, b) => Math.round((parseD(b) - parseD(a)) / 86400000);
+const shortD = s => { const d = parseD(s); return `${d.getDate()}/${d.getMonth()+1}`; };
+const longD = s => { const d = parseD(s); return `${DOW[d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}`; };
+const fmt1 = n => (Math.round(n*10)/10).toFixed(1).replace('.', ',');
+const mb = bytes => (bytes/1048576).toFixed(1).replace('.', ',') + ' MB';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('on'), 2200); }
+
+/* ---------- IndexedDB ---------- */
+const DB = {
+  db:null,
+  open(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('diario-piel', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('entries', {keyPath:'date'});
+        d.createObjectStore('photos', {keyPath:'id'});
+        d.createObjectStore('meta', {keyPath:'key'});
+      };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  store(s, mode='readonly'){ return this.db.transaction(s, mode).objectStore(s); },
+  req(r){ return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  get(s,k){ return this.req(this.store(s).get(k)); },
+  put(s,v){ return this.req(this.store(s,'readwrite').put(v)); },
+  del(s,k){ return this.req(this.store(s,'readwrite').delete(k)); },
+  all(s){ return this.req(this.store(s).getAll()); },
+  keys(s){ return this.req(this.store(s).getAllKeys()); },
+  clear(s){ return this.req(this.store(s,'readwrite').clear()); }
+};
+
+/* ---------- State ---------- */
+const S = {
+  settings:null, entries:new Map(), photoKeys:new Set(), urls:new Map(),
+  tab:'hoy', date:todayStr(), followToday:true, cur:null,
+  range:30, hidden:new Set(), marker:'', calMonth:todayStr().slice(0,7), lag:0,
+  cmp:{a:null, b:null}
+};
+function defaultSettings(){ return {products: DEFAULT_PRODUCTS.map(p => ({...p})), reference:null, lastBackup:null, created:Date.now()}; }
+function blank(date){
+  return {date, sym:{parpados:null, ojo:null, cuero:null, cara:null}, flags:[], prod:{},
+    hair:{washed:false, shampoo:null}, env:[], screen:null, sleep:null, sleepQ:null, stress:null, mood:null,
+    alcohol:false, water:null, events:[], tags:[], food:'', acts:'', notes:'', photos:{manana:null, tarde:null, noche:null}, updated:0};
+}
+function norm(e){
+  const r = normBase(e);
+  if (r.hair && r.hair.washed && !r.events.some(v => v.type === 'ducha')) r.events.push({id:evId(), type:'ducha', time:'', hair:true, shampoo:r.hair.shampoo, reason:'rutina', note:'', ask:false, fu:null});
+  r.hair = {washed:false, shampoo:null};
+  if (r.food && !r.events.some(v => v.type === 'comida')) r.events.push({id:evId(), type:'comida', time:'', what:r.food, ask:false, fu:null});
+  r.food = '';
+  return r;
+}
+function normBase(e){
+  const b = blank(e.date);
+  return {...b, ...e, sym:{...b.sym, ...(e.sym||{})}, hair:{...b.hair, ...(e.hair||{})}, photos:{...b.photos, ...(e.photos||{})},
+    prod:{...(e.prod||{})}, flags:[...(e.flags||[])], env:[...(e.env||[])], tags:[...(e.tags||[])],
+    events:(e.events||[]).map(v => ({...v, meds: [...(v.meds || [])], fu: v.fu ? {...v.fu} : null}))};
+}
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const evId = () => 'ev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const showers = e => e.events.filter(v => v.type === 'ducha');
+const prodUsed = (e, id) => (e.prod[id] || 0) > 0 || e.events.some(v => (v.meds || []).includes(id));
+const medNames = v => (v.meds || []).map(prodName).join(' y ');
+const washed = e => showers(e).some(v => v.hair);
+const washedWith = (e, id) => showers(e).some(v => v.hair && v.shampoo === id);
+const byTime = (a, b) => (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0;
+function dueAsk(v, date){
+  if (!v.ask || v.fu) return false;
+  if (v.snooze && Date.now() < v.snooze) return false;
+  const t = todayStr();
+  if (date < t) return true;
+  if (date > t || !v.time) return date <= t;
+  const [hh, mm] = v.time.split(':').map(Number); const d = new Date(); d.setHours(hh, mm, 0, 0);
+  return Date.now() - d.getTime() >= 20 * 60000;
+}
+function evTitle(v){
+  if (v.type === 'ducha') return 'Ducha' + (v.hair ? ' con lavado de pelo' : ' sin lavar el pelo');
+  if (v.type === 'picor') return 'Picor o brote: ' + ((SYMS.find(s => s.k === v.zone) || {}).n || 'sin zona');
+  return EVT[v.type] || 'Momento';
+}
+function evDesc(v){
+  if (v.type === 'ducha'){
+    const r = (REASONS.find(x => x.k === v.reason) || {}).n;
+    return [r, v.hair && v.shampoo ? (v.shampoo === 'otro' ? 'otro champú' : prodName(v.shampoo)) : null, (v.meds || []).length ? 'después ' + medNames(v) : null, v.note].filter(Boolean).join(', ');
+  }
+  if (v.type === 'comida') return v.what || 'Sin detalle';
+  if (v.type === 'picor') return [v.level != null ? LEVELS[v.level] : null, (v.meds || []).length ? 'aplicado ' + medNames(v) : null, v.note].filter(Boolean).join(', ');
+  return v.text || '';
+}
+const products = (inclSusp=true) => S.settings.products.filter(p => inclSusp || !p.suspended);
+const prodName = id => (S.settings.products.find(p => p.id === id) || {}).name || id;
+const sortedDates = () => [...S.entries.keys()].sort();
+async function saveSettings(){ await DB.put('meta', {key:'settings', value:S.settings}); }
+
+let saveTimer = null;
+function touch(){
+  const e = S.cur; e.updated = Date.now();
+  S.entries.set(e.date, e);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    await DB.put('entries', e);
+    const s = $('#saved'); if (s){ s.classList.add('on'); clearTimeout(touch.t); touch.t = setTimeout(()=>s.classList.remove('on'), 1400); }
+  }, 300);
+  renderRecs();
+}
+async function flushSave(){ if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; if (S.cur && S.cur.updated) await DB.put('entries', S.cur); } }
+
+/* ---------- Photos ---------- */
+const photoId = (date, slot) => `${date}_${slot}`;
+async function photoURL(id){
+  if (!id || !S.photoKeys.has(id)) return null;
+  if (S.urls.has(id)) return S.urls.get(id);
+  const rec = await DB.get('photos', id);
+  if (!rec) return null;
+  const url = URL.createObjectURL(new Blob([rec.buf], {type: rec.type || 'image/jpeg'}));
+  S.urls.set(id, url);
+  return url;
+}
+function dropURL(id){ if (S.urls.has(id)){ URL.revokeObjectURL(S.urls.get(id)); S.urls.delete(id); } }
+function compress(file, max=1400, q=0.72){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('No se pudo comprimir la foto')), 'image/jpeg', q);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la foto')); };
+    img.src = url;
+  });
+}
+let pendingSlot = null;
+function pickPhoto(slot){ pendingSlot = slot; const inp = $('#photoInput'); inp.value = ''; inp.click(); }
+$('#photoInput').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f || !pendingSlot) return;
+  try {
+    const blob = await compress(f);
+    const wasNew = !S.cur.photos[pendingSlot];
+    const slotObj = SLOTS.find(s => s.k === pendingSlot);
+    const id = photoId(S.cur.date, pendingSlot);
+    await DB.put('photos', {id, date:S.cur.date, slot:pendingSlot, type:'image/jpeg', buf: await blob.arrayBuffer(), created:Date.now()});
+    dropURL(id); S.photoKeys.add(id);
+    S.cur.photos[pendingSlot] = id; touch(); await flushSave();
+    toast('Foto guardada'); render();
+    if (wasNew) mealPrompt(slotObj);
+  } catch(err){ toast(err.message || 'No se pudo guardar la foto'); }
+});
+async function deletePhoto(id){
+  await DB.del('photos', id); dropURL(id); S.photoKeys.delete(id);
+  for (const e of S.entries.values()) for (const k in e.photos) if (e.photos[k] === id){ e.photos[k] = null; await DB.put('entries', e); }
+  if (S.settings.reference === id){ S.settings.reference = null; await saveSettings(); }
+}
+
+/* ---------- Modal ---------- */
+function openSheet(...content){
+  closeSheet();
+  const bd = h('div', {class:'backdrop', id:'sheet', onclick: e => { if (e.target.id === 'sheet') closeSheet(); }},
+    h('div', {class:'sheet', role:'dialog', 'aria-modal':'true'}, ...content));
+  document.body.append(bd);
+  return bd;
+}
+function closeSheet(){ const s = $('#sheet'); if (s) s.remove(); }
+function ask(text, buttons){
+  return new Promise(res => {
+    openSheet(h('p', {style:'margin-top:0'}, text),
+      ...buttons.map(b => h('button', {class:'btn ' + (b.kind||''), onclick: () => { closeSheet(); res(b.value); }}, b.label)));
+  });
+}
+
+/* ---------- Recommendations ---------- */
+function lastShampooDate(id, before){
+  const ds = sortedDates().filter(d => d <= before).reverse();
+  for (const d of ds){ const e = S.entries.get(d); if (washedWith(e, id)) return d; }
+  return null;
+}
+function recsFor(e){
+  const out = [];
+  const used = id => prodUsed(e, id);
+  const sym = e.sym;
+  const prev = S.entries.get(addDays(e.date, -1));
+  if (e.flags.length) out.push({lvl:'urgent', t:'Señal de alarma', d:'Has marcado una señal de alarma. Acude a urgencias u oftalmología sin esperar.'});
+  if (sym.parpados >= 2){
+    let d = 'El prospecto de Elidel indica retomarlo ante los primeros signos (rojez y picor). Avisa a tu dermatólogo.';
+    if (prev && prev.sym.parpados >= 2) d = 'Llevas al menos dos días seguidos así. Escribe a tu dermatólogo; el prospecto de Elidel indica retomarlo ante los primeros signos.';
+    out.push({lvl:'warn', t:'Párpados con rojez o picor', d});
+  }
+  if (used('topialyse')) out.push({lvl:'warn', t:'Topialyse', d:'Te enrojecía al aplicarlo y lo tenías suspendido. Si hoy reacciona igual, anótalo en notas.'});
+  if (sym.cuero >= 1){
+    if (!washed(e)){
+      const last = lastShampooDate('kelual_champu', e.date);
+      const due = !last || diffDays(last, e.date) >= 7;
+      out.push({lvl:'tip', t:'Picor en la cabeza', d: 'Dúchate y lávate el pelo hoy. ' + (due ? 'Te toca Kelual DS champú (lo usas una vez por semana).' : 'Usa el champú suave; el Kelual lo usaste hace ' + diffDays(last, e.date) + ' días.') + ' Echa la cabeza hacia atrás al aclarar para que la espuma no pase por los párpados.'});
+    } else {
+      const sh = [...new Set(showers(e).filter(v => v.hair && v.shampoo && v.shampoo !== 'otro').map(v => prodName(v.shampoo)))];
+      if (sh.length) out.push({lvl:'tip', t:'Picor tras lavar', d:'Has notado picor el día que lavaste con ' + sh.join(' y ') + '. Si se repite con ese champú, coméntalo a tu dermatólogo. En Evolución verás si coincide.'});
+    }
+  }
+  if (sym.ojo >= 2){
+    let d = 'Usa Hylo Dual, haz pausas (cada 20 minutos, mira lejos 20 segundos) y parpadea a conciencia.';
+    if (e.screen >= 6) d += ' Hoy llevas ' + e.screen + ' h de pantalla.';
+    out.push({lvl:'tip', t:'Ojo seco', d});
+  }
+  if (sym.cara >= 2) out.push({lvl:'tip', t:'Rojez en cejas, barba o cara', d:'Lávalas con CeraVe Limpiador Hidratante y agua tibia, y sécalas bien. Si se mantiene varios días, coméntalo con tu dermatólogo.'});
+  const sweat = e.tags.includes('esqui') || e.tags.includes('casco') || e.tags.includes('deporte');
+  if (sweat && !washed(e)) out.push({lvl:'tip', t:'Sudor', d:'Lávate el pelo hoy: el sudor bajo el casco o el gorro favorece la dermatitis seborreica.'});
+  if (e.tags.includes('esqui')) out.push({lvl:'tip', t:'Nieve', d:'Gafas envolventes para el sol y el viento, y lágrimas a mano. Por la noche, capa fina de vaselina si notas la piel tirante.'});
+  if (used('elidel') && (e.tags.includes('esqui') || e.tags.includes('sol'))) out.push({lvl:'warn', t:'Elidel y sol', d:'Según el prospecto, evita el sol excesivo, usa protector solar y ropa adecuada, y pasa el menor tiempo posible al sol.'});
+  if (used('elidel') && e.alcohol) out.push({lvl:'tip', t:'Elidel y alcohol', d:'En raros casos el alcohol provoca rubor o quemazón con Elidel. No lo confundas con un brote.'});
+  if (e.stress >= 2 || (e.sleep != null && e.sleep < 6)) out.push({lvl:'tip', t:'Estrés o poco sueño', d:'Son desencadenantes habituales de la dermatitis seborreica. Anótalo y date algo de margen hoy.'});
+  for (const v of showers(e)) if (v.fu && v.fu.ans === 'peor') out.push({lvl:'warn', t:'La ducha te ha empeorado', d:'Tras la ducha' + (v.time ? ' de las ' + v.time : '') + (v.hair && v.shampoo && v.shampoo !== 'otro' ? ' con ' + prodName(v.shampoo) : '') + ' estabas peor. Prueba agua más tibia y aclarado abundante. Si se repite con el mismo champú, coméntalo a tu dermatólogo.'});
+  if (e.water != null && e.water < 4 && e.date < todayStr()) out.push({lvl:'tip', t:'Agua', d:'Ese día bebiste ' + e.water + ' vasos de agua.'});
+  if (e.tags.includes('avion')) out.push({lvl:'tip', t:'Avión', d:'El aire de cabina es muy seco: ten las lágrimas a mano.'});
+  if (e.tags.includes('obras')) out.push({lvl:'tip', t:'Polvo', d:'Lávate la cara al terminar y evita tocarte los ojos con las manos sucias.'});
+  return out;
+}
+function renderRecs(){
+  const box = $('#recs'); if (!box) return;
+  box.innerHTML = '';
+  for (const v of S.cur.events.filter(v => dueAsk(v, S.cur.date))){
+    const q = v.type === 'ducha' ? '¿Cómo estás tras la ducha' + (v.time ? ' de las ' + v.time : '') + '?'
+      : v.type === 'picor' ? '¿Cómo va el picor' + (v.time ? ' de las ' + v.time : '') + '?'
+      : '¿Cómo ha ido «' + (v.text || 'el momento') + '»' + (v.time ? ' de las ' + v.time : '') + '?';
+    box.append(h('div', {class:'rec ask'}, h('b', null, q), h('span', {class:'small'}, evTitle(v) + (evDesc(v) ? ', ' + evDesc(v) : '') + '.'),
+      h('div', {class:'chips', style:'margin-top:10px'},
+        FU.map(f => h('button', {class:'chip', onclick: () => { v.fu = {ans:f.k, at:nowHM()}; touch(); refreshHoy(); toast('Anotado: ' + f.n.toLowerCase()); }}, f.n)),
+        h('button', {class:'chip', onclick: () => { v.snooze = Date.now() + 30 * 60000; touch(); refreshHoy(); }}, 'Más tarde'))));
+  }
+  const list = recsFor(S.cur);
+  const days = S.settings.lastBackup ? diffDays(ymd(new Date(S.settings.lastBackup)), todayStr()) : null;
+  if (S.entries.size >= 3 && (days === null || days >= 7)){
+    list.push({lvl:'warn', t:'Copia de seguridad', d: days === null ? 'Todavía no has hecho ninguna copia.' : 'Hace ' + days + ' días de tu última copia.', btn:{label:'Hacer copia ahora', fn:()=>{ S.tab='ajustes'; render(); }}});
+  }
+  if (!list.length && !box.children.length){ box.append(h('p', {class:'caption', style:'margin:0 2px'}, 'Sin recomendaciones por ahora.')); return; }
+  for (const r of list){
+    box.append(h('div', {class:'rec ' + (r.lvl === 'tip' ? '' : r.lvl)}, h('b', null, r.t), r.d,
+      r.btn ? h('button', {class:'btn sec inline', onclick:r.btn.fn}, r.btn.label) : null));
+  }
+}
+
+/* ---------- UI pieces ---------- */
+function scale(value, labels, onChange, colorful=true){
+  const wrap = h('div', {class:'scale' + (colorful ? '' : ' plain'), role:'radiogroup'});
+  labels.forEach((lab, i) => {
+    const b = h('button', {class:'v' + i + (value === i ? ' on' : ''), role:'radio', 'aria-checked': String(value === i),
+      onclick: () => { onChange(value === i ? null : i); }}, h('span', {class:'n'}, i), lab);
+    wrap.append(b);
+  });
+  return wrap;
+}
+function chips(items, isOn, onToggle, labelFn){
+  return h('div', {class:'chips'}, items.map(it => h('button', {class:'chip' + (isOn(it) ? ' on' : '') + (it.suspended ? ' off' : ''),
+    'aria-pressed': String(!!isOn(it)), onclick: () => onToggle(it)}, labelFn ? labelFn(it) : it.n)));
+}
+function stepper(value, step, min, max, unit, start, onChange){
+  const show = value == null ? '—' : String(value).replace('.', ',') + ' ' + unit;
+  const set = v => onChange(v == null ? null : Math.max(min, Math.min(max, Math.round(v*10)/10)));
+  return h('div', {class:'stepper'},
+    h('button', {'aria-label':'Menos', onclick: () => set(value == null ? start : value - step)}, '−'),
+    h('span', {class:'val'}, show),
+    h('button', {'aria-label':'Más', onclick: () => set(value == null ? start : value + step)}, '+'));
+}
+function sw(on, onToggle, label){ return h('button', {class:'switch' + (on ? ' on' : ''), role:'switch', 'aria-checked':String(on), 'aria-label':label, onclick:onToggle}); }
+function block(title, ...content){ return h('section', {class:'block'}, title ? h('h2', null, title) : null, ...content); }
+
+/* ---------- Header & tabs ---------- */
+function renderTop(){
+  const top = $('#top'); top.innerHTML = '';
+  if (S.tab === 'hoy'){
+    const d = parseD(S.date), isToday = S.date === todayStr();
+    top.append(h('div', {class:'top-row'},
+      h('div', {class:'datebig'}, d.getDate()),
+      h('div', {class:'datetxt'}, h('b', null, DOW[d.getDay()]), h('span', null, MES[d.getMonth()] + ' de ' + d.getFullYear() + '  '), h('span', {class:'saved', id:'saved'}, 'Guardado')),
+      !isToday ? h('button', {class:'pill', onclick: () => goDate(todayStr())}, 'Hoy') : null,
+      h('button', {class:'iconbtn', 'aria-label':'Día anterior', html:ICONS.left, onclick: () => goDate(addDays(S.date, -1))}),
+      h('button', {class:'iconbtn', 'aria-label':'Día siguiente', html:ICONS.right, disabled: isToday ? true : null, style: isToday ? 'opacity:.35' : null, onclick: () => { if (!isToday) goDate(addDays(S.date, 1)); }})
+    ));
+  } else {
+    top.append(h('div', {class:'top-row'}, h('div', {class:'title'}, TABS.find(t => t.k === S.tab).n)));
+  }
+  const tabs = $('#tabs'); tabs.innerHTML = '';
+  for (const t of TABS) tabs.append(h('button', {class: S.tab === t.k ? 'on' : '', 'aria-current': S.tab === t.k ? 'page' : null,
+    onclick: async () => { await flushSave(); S.tab = t.k; render(); window.scrollTo(0,0); }}, h('span', {html:ICONS[t.i]}), t.n));
+}
+async function goDate(d){ await flushSave(); S.date = d; S.followToday = d === todayStr(); S.tab = 'hoy'; render(); window.scrollTo(0,0); }
+
+/* ---------- View: Hoy ---------- */
+async function viewHoy(main){
+  S.cur = norm(S.entries.get(S.date) || blank(S.date));
+  const e = S.cur;
+  const rerender = () => { touch(); const y = window.scrollY; viewHoy(clearMain()).then(() => window.scrollTo(0, y)); };
+
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone){
+    main.append(h('div', {class:'banner'}, 'Abre la app desde su icono en la pantalla de inicio. Lo que guardes aquí en Safari se guarda aparte y no lo verás desde el icono.'));
+  }
+
+  main.append(block('Recomendaciones', h('div', {class:'recs', id:'recs'})));
+
+  const strip = h('div', {class:'strip'});
+  for (const s of SLOTS){
+    const id = e.photos[s.k];
+    const btn = h('button', {class:'slot ' + s.k, 'aria-label': 'Foto de ' + s.n.toLowerCase(), onclick: () => id ? photoSheet(id, s) : pickPhoto(s.k)},
+      id ? null : h('span', {class:'plus', html:ICONS.cam}), h('span', {class:'lab'}, s.n),
+      id && S.settings.reference === id ? h('span', {class:'ref'}, 'Referencia') : null);
+    strip.append(btn);
+    if (id) photoURL(id).then(u => { if (u) btn.prepend(h('img', {src:u, alt:''})); });
+  }
+  main.append(block('Fotos de los ojos', strip, h('p', {class:'hint'}, 'Intenta hacerlas con la misma luz y a la misma distancia cada vez, mejor con luz natural.')));
+
+  const symPanel = h('div', {class:'panel'});
+  for (const s of SYMS){
+    symPanel.append(h('div', {class:'sym'},
+      h('div', {class:'name'}, s.n), h('div', {class:'desc'}, s.d),
+      scale(e.sym[s.k], LEVELS, v => { e.sym[s.k] = v; rerender(); })));
+  }
+  main.append(block('Síntomas', symPanel));
+
+  const prodPanel = h('div', {class:'panel'},
+    chips(products().filter(p => p.kind !== 'champu' && (!p.suspended || e.prod[p.id])).concat(products().filter(p => p.suspended && p.kind !== 'champu' && !e.prod[p.id])),
+      p => (e.prod[p.id] || 0) > 0,
+      p => { const c = ((e.prod[p.id] || 0) + 1) % 4; if (c) e.prod[p.id] = c; else delete e.prod[p.id]; rerender(); },
+      p => [p.name, (e.prod[p.id] || 0) > 1 ? h('span', {class:'cnt'}, '×' + e.prod[p.id]) : null, p.suspended ? ' (suspendido)' : '']));
+  const fromEv = e.events.filter(v => (v.meds || []).length).sort(byTime).map(v => medNames(v) + ' (' + (v.type === 'ducha' ? 'tras la ducha' : 'en el picor') + (v.time ? ' de las ' + v.time : '') + ')');
+  if (fromEv.length) prodPanel.append(h('p', {class:'small muted', style:'margin:12px 0 0'}, 'Aplicado en momentos del día: ' + fromEv.join('; ') + '.'));
+  main.append(block('Productos y medicación', prodPanel, h('p', {class:'hint'}, 'Toca para marcar una aplicación; vuelve a tocar para sumar (hasta 3). Un toque más lo desmarca. Lo que apliques en una ducha o un picor se suma solo.')));
+
+  const tl = h('div', {class:'panel'});
+  const evs = [...e.events].sort(byTime);
+  if (!evs.length) tl.append(h('p', {class:'small muted', style:'margin:0 0 4px'}, 'Añade duchas, comidas, picores puntuales o cualquier cosa que pase hoy.'));
+  for (const v of evs){
+    const st = v.ask ? (v.fu ? (FU.find(f => f.k === v.fu.ans) || {}).n : (dueAsk(v, e.date) ? 'Pendiente' : 'Te preguntaré luego')) : null;
+    tl.append(h('button', {class:'ev', onclick: () => editEvent(v, false)},
+      h('span', {class:'tm'}, v.time || '—'),
+      h('span', {class:'bd'}, h('span', {class:'tt'}, evTitle(v)), evDesc(v) ? h('span', {class:'ds'}, evDesc(v)) : null),
+      st ? h('span', {class:'fu ' + (v.fu ? 'a-' + v.fu.ans : 'pend')}, st) : null));
+  }
+  tl.append(h('div', {class:'chips', style:'margin-top:12px'},
+    ['ducha','comida','picor','otro'].map(t => h('button', {class:'chip add', onclick: () => editEvent(newEvent(t), true)}, '+ ' + EVT[t]))));
+  main.append(block('Momentos del día', tl));
+
+  const envPanel = h('div', {class:'panel stack'},
+    chips(ENVS, it => e.env.includes(it.k), it => { e.env = e.env.includes(it.k) ? e.env.filter(x => x !== it.k) : e.env.concat(it.k); rerender(); }),
+    h('div', {class:'field'}, h('span', {class:'lbl'}, 'Horas de pantalla'), stepper(e.screen, 1, 0, 18, 'h', 4, v => { e.screen = v; rerender(); })));
+  main.append(block('Dónde he estado', envPanel));
+
+  const sleepPanel = h('div', {class:'panel'},
+    h('div', {class:'field'}, h('span', {class:'lbl'}, 'Horas de sueño'), stepper(e.sleep, 0.5, 0, 14, 'h', 7, v => { e.sleep = v; rerender(); })),
+    h('div', {class:'sym'}, h('div', {class:'name'}, 'Calidad del sueño'), scale(e.sleepQ, SLEEPQ, v => { e.sleepQ = v; rerender(); }, false)),
+    h('div', {class:'sym'}, h('div', {class:'name'}, 'Estrés'), scale(e.stress, STRESS, v => { e.stress = v; rerender(); }, false)));
+  main.append(block('Sueño y estrés', sleepPanel));
+
+  main.append(block('Agua y alcohol', h('div', {class:'panel'},
+    h('div', {class:'field'}, h('span', {class:'lbl'}, 'Vasos de agua'), stepper(e.water, 1, 0, 30, e.water === 1 ? 'vaso' : 'vasos', 1, v => { e.water = v; rerender(); })),
+    h('div', {class:'field'}, h('span', {class:'lbl'}, 'He bebido alcohol'), sw(e.alcohol, () => { e.alcohol = !e.alcohol; rerender(); }, 'He bebido alcohol')))));
+
+  const acts = h('textarea', {placeholder:'Qué has hecho hoy', 'aria-label':'Actividades'}); acts.value = e.acts;
+  acts.addEventListener('input', () => { e.acts = acts.value; touch(); });
+  main.append(block('Actividades', h('div', {class:'panel stack'},
+    chips(TAGS, it => e.tags.includes(it.k), it => { e.tags = e.tags.includes(it.k) ? e.tags.filter(x => x !== it.k) : e.tags.concat(it.k); rerender(); }), acts)));
+
+  const notes = h('textarea', {placeholder:'Cualquier cosa que quieras recordar o contar al dermatólogo', 'aria-label':'Notas'}); notes.value = e.notes;
+  notes.addEventListener('input', () => { e.notes = notes.value; touch(); });
+  main.append(block('Cómo me siento', h('div', {class:'panel stack'}, scale(e.mood, MOOD, v => { e.mood = v; rerender(); }, false), notes)));
+
+  const flagPanel = h('details', {class:'panel', open: e.flags.length ? true : null},
+    h('summary', null, 'Señales de alarma' + (e.flags.length ? ' (' + e.flags.length + ')' : '')),
+    h('div', {style:'margin-top:12px'}, chips(FLAGS, it => e.flags.includes(it.k), it => { e.flags = e.flags.includes(it.k) ? e.flags.filter(x => x !== it.k) : e.flags.concat(it.k); rerender(); })),
+    h('p', {class:'hint'}, 'Si aparece alguna, acude a urgencias u oftalmología sin esperar.'));
+  main.append(block(null, flagPanel));
+  main.append(h('p', {class:'caption'}, 'Las recomendaciones se basan en lo que registras y no sustituyen a tu médico.'));
+  renderRecs();
+}
+function refreshHoy(){ if (S.tab !== 'hoy') return; const y = window.scrollY; viewHoy(clearMain()).then(() => window.scrollTo(0, y)); }
+function newEvent(type){
+  const v = {id:evId(), type, time: S.date === todayStr() ? nowHM() : '', note:'', ask:false, fu:null};
+  if (type === 'ducha') Object.assign(v, {hair:false, shampoo:null, reason:null, meds:[]});
+  if (type === 'comida') v.what = '';
+  if (type === 'picor') Object.assign(v, {zone:null, level:null, ask:true, meds:[]});
+  if (type === 'otro') v.text = '';
+  return v;
+}
+function editEvent(orig, isNew){
+  const v = JSON.parse(JSON.stringify(orig));
+  const box = h('div');
+  const field = (label, el) => h('div', {style:'margin-bottom:14px'}, h('div', {style:'font-weight:600;margin-bottom:6px'}, label), el);
+  const txt = (key, ph) => { const t = h('textarea', {placeholder:ph, 'aria-label':ph, style:'min-height:64px'}); t.value = v[key] || ''; t.addEventListener('input', () => { v[key] = t.value; }); return t; };
+  const medField = () => {
+    v.meds = v.meds || [];
+    const opts = products().filter(p => p.kind !== 'champu' && (!p.suspended || v.meds.includes(p.id)));
+    return field(v.type === 'ducha' ? 'Me he aplicado después (opcional)' : 'Me he aplicado (opcional)',
+      h('div', null, chips(opts, p => v.meds.includes(p.id), p => { v.meds = v.meds.includes(p.id) ? v.meds.filter(x => x !== p.id) : v.meds.concat(p.id); draw(); }, p => p.name),
+        h('p', {class:'hint'}, 'Cuenta como una aplicación del día. Si falta alguno, añádelo en Ajustes, Mis productos.')));
+  };
+  const draw = () => {
+    box.innerHTML = '';
+    const tm = h('input', {type:'time', value:v.time || '', 'aria-label':'Hora'}); tm.addEventListener('change', () => { v.time = tm.value; });
+    box.append(h('h2', {style:'margin-bottom:14px'}, (isNew ? 'Añadir: ' : '') + EVT[v.type]), field('Hora', tm));
+    if (v.type === 'ducha'){
+      box.append(field('Motivo', chips(REASONS, r => v.reason === r.k, r => { v.reason = v.reason === r.k ? null : r.k; v.ask = v.reason === 'picor'; draw(); })));
+      if (v.reason === 'picor') box.append(h('p', {class:'hint', style:'margin:-6px 2px 14px'}, 'Te preguntaré en un rato si te ha mejorado o empeorado.'));
+      box.append(h('div', {class:'toggle', style:'margin-bottom:14px'}, h('span', {style:'font-weight:600'}, 'Me he lavado el pelo'), sw(!!v.hair, () => { v.hair = !v.hair; if (!v.hair) v.shampoo = null; draw(); }, 'Me he lavado el pelo')));
+      if (v.hair) box.append(field('Champú', chips(products().filter(p => p.kind === 'champu').concat([{id:'otro', name:'Otro'}]), p => v.shampoo === p.id, p => { v.shampoo = v.shampoo === p.id ? null : p.id; draw(); }, p => p.name)));
+      box.append(medField());
+      box.append(field('Nota (opcional)', txt('note', 'Por ejemplo: agua muy caliente, picor en la nuca')));
+    }
+    if (v.type === 'comida') box.append(field('Qué has comido', txt('what', 'Qué has comido')));
+    if (v.type === 'picor'){
+      box.append(field('Zona', chips(SYMS.map(s => ({k:s.k, n:s.n})), z => v.zone === z.k, z => { v.zone = v.zone === z.k ? null : z.k; draw(); })));
+      box.append(field('Intensidad', scale(v.level, LEVELS, x => { v.level = x; draw(); })));
+      box.append(medField());
+      box.append(field('Nota (opcional)', txt('note', 'Qué estabas haciendo, qué crees que lo ha provocado')));
+      box.append(h('div', {class:'toggle', style:'margin-bottom:14px'}, h('span', {style:'font-weight:600'}, 'Pregúntame luego cómo ha ido'), sw(!!v.ask, () => { v.ask = !v.ask; draw(); }, 'Pregúntame luego cómo ha ido')));
+    }
+    if (v.type === 'otro'){
+      box.append(field('Qué ha pasado', txt('text', 'Por ejemplo: me he frotado los ojos, crema nueva, mucho viento')));
+      box.append(h('div', {class:'toggle', style:'margin-bottom:14px'}, h('span', {style:'font-weight:600'}, 'Pregúntame luego cómo ha ido'), sw(!!v.ask, () => { v.ask = !v.ask; draw(); }, 'Pregúntame luego cómo ha ido')));
+    }
+    if (v.ask && v.fu) box.append(field('Cómo ha ido', chips(FU, f => v.fu && v.fu.ans === f.k, f => { v.fu = {ans:f.k, at:nowHM()}; draw(); })));
+    box.append(h('button', {class:'btn', onclick: async () => {
+      if (!v.ask) v.fu = null;
+      const ev = S.cur.events; const i = ev.findIndex(x => x.id === v.id);
+      if (i >= 0) ev[i] = v; else ev.push(v);
+      touch(); await flushSave(); closeSheet(); toast('Guardado'); refreshHoy();
+    }}, isNew ? 'Añadir' : 'Guardar cambios'));
+    if (!isNew) box.append(h('button', {class:'btn danger', onclick: async () => {
+      S.cur.events = S.cur.events.filter(x => x.id !== v.id); touch(); await flushSave(); closeSheet(); toast('Eliminado'); refreshHoy();
+    }}, 'Eliminar'));
+    box.append(h('button', {class:'btn sec', onclick: closeSheet}, 'Cancelar'));
+  };
+  draw();
+  openSheet(box);
+}
+function mealPrompt(slot){
+  const rows = [{time:nowHM(), what:''}];
+  let water = 0;
+  const box = h('div');
+  const draw = () => {
+    box.innerHTML = '';
+    box.append(h('h2', {style:'margin-bottom:6px'}, 'Comida y agua'), h('p', {class:'muted', style:'margin-top:0'}, 'Foto de ' + slot.n.toLowerCase() + ' guardada. ¿Has comido algo desde la última foto?'));
+    rows.forEach((r, i) => {
+      const tm = h('input', {type:'time', value:r.time, 'aria-label':'Hora de la comida'}); tm.addEventListener('change', () => { r.time = tm.value; });
+      const tx = h('textarea', {placeholder:'Qué has comido', 'aria-label':'Qué has comido', style:'min-height:56px;margin-top:6px'}); tx.value = r.what; tx.addEventListener('input', () => { r.what = tx.value; });
+      box.append(h('div', {class:'panel', style:'margin-bottom:10px'}, tm, tx,
+        rows.length > 1 ? h('button', {class:'pill', style:'margin-top:8px', onclick: () => { rows.splice(i, 1); draw(); }}, 'Quitar') : null));
+    });
+    box.append(h('button', {class:'btn sec', style:'margin-bottom:14px', onclick: () => { rows.push({time:nowHM(), what:''}); draw(); }}, 'Añadir otra comida'));
+    box.append(h('div', {class:'panel', style:'margin-bottom:14px'}, h('div', {class:'field'}, h('span', {class:'lbl'}, 'Vasos de agua desde la última foto'),
+      stepper(water, 1, 0, 20, water === 1 ? 'vaso' : 'vasos', 1, x => { water = x || 0; draw(); }))));
+    box.append(h('button', {class:'btn', onclick: async () => {
+      for (const r of rows) if (r.what.trim()) S.cur.events.push({id:evId(), type:'comida', time:r.time, what:r.what.trim(), note:'', ask:false, fu:null});
+      if (water) S.cur.water = (S.cur.water || 0) + water;
+      touch(); await flushSave(); closeSheet(); toast('Guardado'); refreshHoy();
+    }}, 'Guardar'));
+    box.append(h('button', {class:'btn sec', onclick: closeSheet}, 'Ahora no'));
+  };
+  draw();
+  openSheet(box);
+}
+async function photoSheet(id, slot){
+  const url = await photoURL(id);
+  const isRef = S.settings.reference === id;
+  openSheet(h('h2', {style:'margin-bottom:10px'}, slot.n + ', ' + longD(S.cur.date)),
+    url ? h('img', {class:'big', src:url, alt:'Foto de ' + slot.n}) : null,
+    h('button', {class:'btn', onclick: () => { closeSheet(); pickPhoto(slot.k); }}, 'Cambiar foto'),
+    h('button', {class:'btn sec', onclick: async () => { S.settings.reference = isRef ? null : id; await saveSettings(); closeSheet(); toast(isRef ? 'Referencia quitada' : 'Marcada como referencia'); render(); }}, isRef ? 'Quitar como referencia' : 'Usar como foto de referencia'),
+    h('button', {class:'btn danger', onclick: async () => { if (await ask('¿Eliminar esta foto?', [{label:'Eliminar', value:true, kind:'danger'}, {label:'Cancelar', value:false, kind:'sec'}])){ await deletePhoto(id); S.cur = norm(S.entries.get(S.date) || blank(S.date)); toast('Foto eliminada'); render(); } }}, 'Eliminar foto'),
+    h('button', {class:'btn sec', onclick: closeSheet}, 'Cerrar'));
+}
+
+/* ---------- Chart ---------- */
+function chartSVG(dates, opt){
+  const W = 340, H = 170, L = 24, R = 8, T = 10, B = 34;
+  const n = dates.length, iw = W - L - R, ih = H - T - B;
+  const x = i => L + (n <= 1 ? iw/2 : i * iw / (n - 1));
+  const y = v => T + ih - v * ih / 3;
+  const col = s => opt.hex ? s.hex : 'var(' + s.c + ')';
+  let g = '';
+  if (opt.shade){
+    const w = n <= 1 ? 12 : iw / (n - 1);
+    dates.forEach((d, i) => { const e = S.entries.get(d); if (e && opt.shade(e)) g += `<rect x="${x(i) - w/2}" y="${T}" width="${w}" height="${ih}" style="fill:${opt.hex ? '#D6E8E9' : 'var(--accent-soft)'}" />`; });
+  }
+  for (let v = 0; v <= 3; v++) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" style="stroke:${opt.hex ? '#D5DDE0' : 'var(--line)'}" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" font-size="10" text-anchor="end" style="fill:${opt.hex ? '#5D6B73' : 'var(--muted)'}">${v}</text>`;
+  for (const s of SYMS){
+    if (opt.hidden && opt.hidden.has(s.k)) continue;
+    let seg = [], segs = [];
+    dates.forEach((d, i) => { const e = S.entries.get(d); const v = e ? e.sym[s.k] : null; if (v == null){ if (seg.length) segs.push(seg); seg = []; } else seg.push([x(i), y(v)]); });
+    if (seg.length) segs.push(seg);
+    for (const sg of segs){
+      if (sg.length > 1) g += `<polyline points="${sg.map(p => p.join(',')).join(' ')}" fill="none" style="stroke:${col(s)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      for (const p of sg) g += `<circle cx="${p[0]}" cy="${p[1]}" r="${n > 60 ? 1.6 : 2.6}" style="fill:${col(s)}"/>`;
+    }
+  }
+  if (opt.marker){
+    dates.forEach((d, i) => { const e = S.entries.get(d); if (e && opt.marker(e)) g += `<path d="M${x(i)} ${H - B + 6} l4 7 h-8z" style="fill:${opt.hex ? '#1B2A33' : 'var(--ink)'}"/>`; });
+  }
+  const idx = n <= 1 ? [0] : [0, Math.floor((n - 1) / 2), n - 1];
+  for (const i of [...new Set(idx)]) if (dates[i]) g += `<text x="${x(i)}" y="${H - 4}" font-size="10" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" style="fill:${opt.hex ? '#5D6B73' : 'var(--muted)'}">${shortD(dates[i])}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de síntomas">${g}</svg>`;
+}
+function rangeDates(days){
+  const end = todayStr();
+  let start;
+  if (days === 0){ const ds = sortedDates(); start = ds.length ? ds[0] : end; }
+  else start = addDays(end, -(days - 1));
+  const out = []; for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+const markerFn = key => {
+  if (!key) return null;
+  if (key.startsWith('lav:')){ const id = key.slice(4); return e => washedWith(e, id); }
+  return e => prodUsed(e, key);
+};
+
+/* ---------- Patterns ---------- */
+function factors(){
+  const f = [
+    {n:'Días de oficina', f:e => e.env.includes('oficina'), def:e => e.env.length > 0},
+    {n:'Días en casa', f:e => e.env.includes('casa'), def:e => e.env.length > 0},
+    {n:'Días fuera o de viaje', f:e => e.env.includes('fuera'), def:e => e.env.length > 0},
+    {n:'Lavado de pelo', f:e => washed(e)},
+    {n:'Ducha por picor', f:e => showers(e).some(v => v.reason === 'picor')},
+    {n:'Menos de 6 vasos de agua', f:e => e.water < 6, def:e => e.water != null},
+    {n:'6 h o más de pantalla', f:e => e.screen >= 6, def:e => e.screen != null},
+    {n:'Dormir menos de 6,5 h', f:e => e.sleep < 6.5, def:e => e.sleep != null},
+    {n:'Estrés bastante o mucho', f:e => e.stress >= 2, def:e => e.stress != null},
+    {n:'Alcohol', f:e => e.alcohol}
+  ];
+  for (const p of S.settings.products){
+    if (p.kind === 'champu') f.push({n:'Lavado con ' + p.name, f:e => washedWith(e, p.id)});
+    else f.push({n:p.name, f:e => prodUsed(e, p.id)});
+  }
+  for (const t of TAGS) f.push({n:t.n, f:e => e.tags.includes(t.k)});
+  return f;
+}
+function computePatterns(lag){
+  const out = [];
+  const dates = sortedDates();
+  for (const fc of factors()){
+    for (const s of SYMS){
+      const w = [], wo = [];
+      for (const d of dates){
+        const e = S.entries.get(d);
+        if (fc.def && !fc.def(e)) continue;
+        const t = lag ? S.entries.get(addDays(d, 1)) : e;
+        if (!t || t.sym[s.k] == null) continue;
+        (fc.f(e) ? w : wo).push(t.sym[s.k]);
+      }
+      if (w.length >= 3 && wo.length >= 3){
+        const mw = w.reduce((a,b) => a + b, 0) / w.length, mo = wo.reduce((a,b) => a + b, 0) / wo.length;
+        out.push({fac:fc.n, sym:s, mw, mo, nw:w.length, no:wo.length, diff:mw - mo});
+      }
+    }
+  }
+  return out.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+}
+function findingEl(f){
+  const bar = (v, c) => h('div', {class:'bar'}, h('i', {style:`width:${Math.max(4, v / 3 * 100)}%;background:${c}`}));
+  return h('div', {class:'find'},
+    h('div', {class:'t'}, f.fac),
+    h('div', {class:'small muted'}, f.sym.n + ': ' + (f.diff > 0 ? 'más alto' : 'más bajo') + ' (' + fmt1(f.mw) + ' frente a ' + fmt1(f.mo) + ')'),
+    h('div', {class:'bars'},
+      h('span', null, 'Con'), bar(f.mw, 'var(' + f.sym.c + ')'), h('span', null, f.nw + ' días'),
+      h('span', null, 'Sin'), bar(f.mo, 'var(--muted)'), h('span', null, f.no + ' días')));
+}
+
+function followStats(dates){
+  const groups = new Map();
+  const add = (key, ans) => { if (!groups.has(key)) groups.set(key, {mejor:0, igual:0, peor:0}); groups.get(key)[ans]++; };
+  for (const d of dates){
+    const e = S.entries.get(d); if (!e) continue;
+    for (const v of e.events){
+      if (!v.ask || !v.fu) continue;
+      if (v.type === 'ducha') add('Ducha por picor, ' + (v.hair ? (v.shampoo ? (v.shampoo === 'otro' ? 'otro champú' : prodName(v.shampoo)) : 'champú sin indicar') : 'sin lavar el pelo') + ((v.meds || []).length ? ', después ' + medNames(v) : ''), v.fu.ans);
+      else if (v.type === 'picor') add('Picor o brote puntual, ' + ((v.meds || []).length ? 'con ' + medNames(v) : 'sin aplicar nada'), v.fu.ans);
+      else add('Otros momentos', v.fu.ans);
+    }
+  }
+  return [...groups.entries()].map(([k, c]) => ({k, ...c, n:c.mejor + c.igual + c.peor})).sort((a, b) => b.n - a.n);
+}
+/* ---------- View: Evolución ---------- */
+async function viewEvo(main){
+  const re = () => viewEvo(clearMain());
+  if (!S.entries.size){ main.append(h('div', {class:'panel'}, h('p', {style:'margin:0'}, 'Todavía no hay días registrados. Empieza por la pestaña Hoy.'))); return; }
+  const dates = rangeDates(S.range);
+  const ranges = [[14,'14 días'],[30,'30 días'],[90,'90 días'],[0,'Todo']];
+  const sel = h('select', {'aria-label':'Marcar días con', onchange: ev => { S.marker = ev.target.value; re(); }},
+    h('option', {value:''}, 'Marcar días con… (ninguno)'),
+    S.settings.products.map(p => h('option', {value: p.kind === 'champu' ? 'lav:' + p.id : p.id, selected: S.marker === (p.kind === 'champu' ? 'lav:' + p.id : p.id) ? true : null}, p.kind === 'champu' ? 'Lavado con ' + p.name : p.name)));
+  const chart = h('div', {class:'chart', html: chartSVG(dates, {hidden:S.hidden, shade:e => e.env.includes('oficina'), marker:markerFn(S.marker)})});
+  main.append(block('Síntomas', h('div', {class:'panel stack'},
+    h('div', {class:'seg'}, ranges.map(([v, l]) => h('button', {class: S.range === v ? 'on' : '', onclick: () => { S.range = v; re(); }}, l))),
+    chart,
+    h('div', {class:'legend'}, SYMS.map(s => h('button', {class: S.hidden.has(s.k) ? 'hide' : '', onclick: () => { S.hidden.has(s.k) ? S.hidden.delete(s.k) : S.hidden.add(s.k); re(); }}, h('i', {style:'background:var(' + s.c + ')'}), s.n))),
+    h('p', {class:'caption', style:'margin:0'}, 'Escala de 0 (nada) a 3 (intenso). Las franjas de fondo son días de oficina; los triángulos, los días que marques abajo.'),
+    sel)));
+
+  const [yy, mm] = S.calMonth.split('-').map(Number);
+  const first = new Date(yy, mm - 1, 1), daysIn = new Date(yy, mm, 0).getDate();
+  const offset = (first.getDay() + 6) % 7;
+  const cal = h('div', {class:'cal'}, ['L','M','X','J','V','S','D'].map(d => h('div', {class:'dow'}, d)));
+  for (let i = 0; i < offset; i++) cal.append(h('button', {class:'empty', tabindex:'-1', 'aria-hidden':'true'}));
+  for (let d = 1; d <= daysIn; d++){
+    const ds = `${yy}-${pad(mm)}-${pad(d)}`, e = S.entries.get(ds);
+    const vals = e ? SYMS.map(s => e.sym[s.k]).filter(v => v != null) : [];
+    const mx = vals.length ? Math.max(...vals) : null;
+    const hasPh = e && Object.values(e.photos).some(Boolean);
+    cal.append(h('button', {class:(mx != null ? 'v' + mx : '') + (ds === todayStr() ? ' today' : ''), 'aria-label': longD(ds), disabled: ds > todayStr() ? true : null, style: ds > todayStr() ? 'opacity:.35' : null, onclick: () => goDate(ds)}, d, hasPh ? h('span', {class:'dot'}) : null));
+  }
+  const shiftM = n => { const d = new Date(yy, mm - 1 + n, 1); S.calMonth = `${d.getFullYear()}-${pad(d.getMonth()+1)}`; re(); };
+  main.append(block('Calendario', h('div', {class:'panel stack'},
+    h('div', {class:'row between'}, h('button', {class:'iconbtn', 'aria-label':'Mes anterior', html:ICONS.left, onclick: () => shiftM(-1)}),
+      h('h3', {style:'text-transform:capitalize'}, MES[mm - 1] + ' ' + yy), h('button', {class:'iconbtn', 'aria-label':'Mes siguiente', html:ICONS.right, onclick: () => shiftM(1)})),
+    cal, h('p', {class:'caption', style:'margin:0'}, 'El color muestra el síntoma más intenso del día. El punto indica que hay fotos. Toca un día para abrirlo.'))));
+
+  const pats = computePatterns(S.lag);
+  const top = pats.filter(p => Math.abs(p.diff) >= 0.4);
+  const pPanel = h('div', {class:'panel'});
+  if (S.entries.size < 6) pPanel.append(h('p', {style:'margin:0'}, 'Con al menos una o dos semanas de registros empezarán a aparecer patrones. Hacen falta 3 días con y 3 sin cada factor.'));
+  else if (!pats.length) pPanel.append(h('p', {style:'margin:0'}, 'Aún no hay suficientes días comparables. Sigue registrando.'));
+  else {
+    if (top.length) top.slice(0, 8).forEach(f => pPanel.append(findingEl(f)));
+    else pPanel.append(h('p', {style:'margin:0'}, 'De momento no hay diferencias claras (de al menos 0,4 puntos).'));
+    const rest = pats.filter(p => !top.slice(0, 8).includes(p));
+    if (rest.length){
+      const det = h('details', {style:'margin-top:12px'}, h('summary', {class:'small'}, 'Ver todas las comparaciones (' + rest.length + ')'));
+      rest.forEach(f => det.append(findingEl(f)));
+      pPanel.append(det);
+    }
+  }
+  const fs = followStats(sortedDates());
+  const fPanel = h('div', {class:'panel'});
+  if (!fs.length) fPanel.append(h('p', {style:'margin:0'}, 'Cuando respondas cómo te ha ido tras una ducha por picor o un picor puntual, verás aquí el resultado.'));
+  for (const g of fs){
+    const seg = (n, c) => n ? h('i', {style:`width:${n / g.n * 100}%;background:${c}`}) : null;
+    fPanel.append(h('div', {class:'find'}, h('div', {class:'t'}, g.k),
+      h('div', {class:'small muted'}, `${g.mejor} mejor, ${g.igual} igual, ${g.peor} peor (${g.n} ${g.n === 1 ? 'vez' : 'veces'})`),
+      h('div', {class:'bar stackbar', style:'margin-top:6px'}, seg(g.mejor, 'var(--l0)'), seg(g.igual, 'var(--l1)'), seg(g.peor, 'var(--l3)'))));
+  }
+  main.append(block('Cómo te ha ido', fPanel));
+  main.append(block('Patrones', h('div', {class:'stack'},
+    h('div', {class:'seg'}, [[0,'Mismo día'],[1,'Día siguiente']].map(([v, l]) => h('button', {class: S.lag === v ? 'on' : '', onclick: () => { S.lag = v; re(); }}, l))),
+    pPanel,
+    h('p', {class:'caption', style:'margin:0'}, '«Día siguiente» compara lo que hiciste un día con cómo estabas al día siguiente, útil para reacciones que tardan. Que dos cosas coincidan no prueba que una cause la otra.'))));
+}
+
+/* ---------- View: Fotos ---------- */
+function photoList(){ return [...S.photoKeys].sort(); }
+async function viewFotos(main){
+  const list = photoList();
+  if (!list.length){ main.append(h('div', {class:'panel'}, h('p', {style:'margin:0'}, 'Todavía no hay fotos. Añádelas desde la pestaña Hoy.'))); return; }
+  if (!S.cmp.a || !S.photoKeys.has(S.cmp.a)) S.cmp.a = (S.settings.reference && S.photoKeys.has(S.settings.reference)) ? S.settings.reference : list[0];
+  if (!S.cmp.b || !S.photoKeys.has(S.cmp.b)) S.cmp.b = list[list.length - 1];
+  const re = () => viewFotos(clearMain());
+  const side = (key, title) => {
+    const id = S.cmp[key], [date, slot] = id.split('_');
+    const i = list.indexOf(id);
+    const wrap = h('div', {class:'panel stack cmp'});
+    const slotN = (SLOTS.find(s => s.k === slot) || {}).n || slot;
+    wrap.append(h('div', {class:'row between'},
+      h('button', {class:'iconbtn', 'aria-label':'Foto anterior', html:ICONS.left, disabled: i <= 0 ? true : null, style: i <= 0 ? 'opacity:.35' : null, onclick: () => { if (i > 0){ S.cmp[key] = list[i - 1]; re(); } }}),
+      h('div', {style:'text-align:center'}, h('div', {style:'font-weight:600'}, title + (S.settings.reference === id ? ' (referencia)' : '')), h('div', {class:'small muted'}, longD(date) + ', ' + slotN.toLowerCase())),
+      h('button', {class:'iconbtn', 'aria-label':'Foto siguiente', html:ICONS.right, disabled: i >= list.length - 1 ? true : null, style: i >= list.length - 1 ? 'opacity:.35' : null, onclick: () => { if (i < list.length - 1){ S.cmp[key] = list[i + 1]; re(); } }})));
+    const di = h('input', {type:'date', value:date, max:todayStr(), 'aria-label':'Ir a fecha', onchange: ev => {
+      const target = ev.target.value; const cand = list.filter(x => x.startsWith(target + '_'));
+      if (cand.length){ S.cmp[key] = cand.find(x => x.endsWith('_' + slot)) || cand[0]; re(); } else toast('No hay fotos ese día');
+    }});
+    const imgBox = h('div', {class:'ph'}, 'Cargando…');
+    wrap.append(imgBox, di);
+    photoURL(id).then(u => { if (u) imgBox.replaceWith(h('img', {src:u, alt:title})); });
+    return wrap;
+  };
+  main.append(block('Comparar', h('div', {class:'stack'}, side('a', 'Foto A'), side('b', 'Foto B'),
+    h('button', {class:'btn sec', onclick: async () => { S.settings.reference = S.cmp.a; await saveSettings(); toast('Foto A marcada como referencia'); re(); }}, 'Usar la foto A como referencia'),
+    h('p', {class:'caption', style:'margin:0'}, 'La foto A empieza en tu referencia (por ejemplo, tu mejor estado con Elidel) y la B en la más reciente. Usa las flechas o la fecha para cambiarlas.'))));
+}
+
+/* ---------- Backup ---------- */
+function b64(buf){
+  const u8 = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function unb64(str){ const bin = atob(str); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8.buffer; }
+function downloadFile(file){
+  const url = URL.createObjectURL(file);
+  const a = h('a', {href:url, download:file.name}); document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 5000);
+}
+function shareFile(file, onDone){
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:file.name}).then(() => onDone && onDone()).catch(err => { if (err && err.name !== 'AbortError'){ downloadFile(file); onDone && onDone(); } });
+  } else { downloadFile(file); onDone && onDone(); }
+}
+async function prepareBackup(withPhotos){
+  toast('Preparando copia…');
+  await flushSave();
+  const head = JSON.stringify({app:'diario-piel', version:1, exported:new Date().toISOString(), withPhotos, settings:S.settings, entries:[...S.entries.values()]});
+  const parts = [head.slice(0, -1), ',"photos":['];
+  if (withPhotos){
+    let first = true;
+    for (const id of photoList()){
+      const r = await DB.get('photos', id); if (!r) continue;
+      parts.push((first ? '' : ',') + JSON.stringify({id:r.id, date:r.date, slot:r.slot, type:r.type, data:b64(r.buf)}));
+      first = false;
+    }
+  }
+  parts.push(']}');
+  const name = 'diario-piel-copia-' + todayStr() + (withPhotos ? '' : '-sin-fotos') + '.json';
+  const file = new File(parts, name, {type:'application/json'});
+  openSheet(h('h2', null, 'Copia lista'),
+    h('p', null, `${S.entries.size} días${withPhotos ? ' y ' + S.photoKeys.size + ' fotos' : ''}, ${mb(file.size)}. Elige «Guardar en Archivos» y guárdala en iCloud Drive o en tu iPhone.`),
+    h('button', {class:'btn', onclick: () => shareFile(file, async () => { S.settings.lastBackup = Date.now(); await saveSettings(); closeSheet(); toast('Copia guardada'); render(); })}, 'Guardar copia'),
+    h('button', {class:'btn sec', onclick: closeSheet}, 'Cancelar'));
+}
+$('#restoreInput').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch { toast('El archivo no es una copia válida'); return; }
+  if (!data || data.app !== 'diario-piel' || !Array.isArray(data.entries)){ toast('El archivo no es una copia de esta app'); return; }
+  const ds = data.entries.map(e => e.date).sort();
+  const mode = await ask(`La copia tiene ${data.entries.length} días${ds.length ? ' (del ' + shortD(ds[0]) + '/' + ds[0].slice(0,4) + ' al ' + shortD(ds[ds.length-1]) + '/' + ds[ds.length-1].slice(0,4) + ')' : ''} y ${(data.photos || []).length} fotos. ¿Cómo quieres restaurarla?`, [
+    {label:'Combinar con lo que ya tengo', value:'merge'},
+    {label:'Sustituir todo por la copia', value:'replace', kind:'danger'},
+    {label:'Cancelar', value:null, kind:'sec'}]);
+  if (!mode) return;
+  toast('Restaurando…');
+  if (mode === 'replace'){ await DB.clear('entries'); await DB.clear('photos'); for (const id of [...S.urls.keys()]) dropURL(id); }
+  for (const e of data.entries) await DB.put('entries', norm(e));
+  for (const p of (data.photos || [])){ await DB.put('photos', {id:p.id, date:p.date, slot:p.slot, type:p.type || 'image/jpeg', buf:unb64(p.data), created:Date.now()}); dropURL(p.id); }
+  if (data.settings){
+    if (mode === 'replace') S.settings = {...defaultSettings(), ...data.settings};
+    else {
+      const have = new Set(S.settings.products.map(p => p.id));
+      for (const p of (data.settings.products || [])) if (!have.has(p.id)) S.settings.products.push(p);
+      if (!S.settings.reference && data.settings.reference) S.settings.reference = data.settings.reference;
+    }
+    await saveSettings();
+  }
+  await loadAll();
+  toast('Copia restaurada'); render();
+});
+
+/* ---------- Report ---------- */
+async function buildReport(start, end, photoMode, withMeals){
+  const dates = []; for (let d = start; d <= end; d = addDays(d, 1)) dates.push(d);
+  const rec = dates.filter(d => S.entries.has(d));
+  const css = `body{font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#1B2A33;margin:24px;line-height:1.45;font-size:14px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:22px 0 8px;border-bottom:1px solid #D5DDE0;padding-bottom:4px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border-bottom:1px solid #E3E8EA;padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#F2F5F6}.m{color:#5D6B73}.leg span{display:inline-block;margin-right:12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ph figure{margin:0}.ph img{width:100%;border-radius:8px}.ph figcaption{font-size:11px;color:#5D6B73}
+svg{max-width:640px;width:100%}@media print{body{margin:12mm}h2{break-after:avoid}.ph figure{break-inside:avoid}}`;
+  let html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resumen para el dermatólogo</title><style>${css}</style></head><body>`;
+  html += `<h1>Resumen de síntomas</h1><div class="m">Del ${longD(start)} de ${start.slice(0,4)} al ${longD(end)} de ${end.slice(0,4)}. ${rec.length} de ${dates.length} días registrados. Escala: 0 nada, 1 leve, 2 moderado, 3 intenso.</div>`;
+  html += `<h2>Promedio por síntoma</h2><table><tr><th>Síntoma</th><th>Promedio</th><th>Días con 2 o 3</th><th>Días registrados</th></tr>`;
+  for (const s of SYMS){
+    const v = rec.map(d => S.entries.get(d).sym[s.k]).filter(x => x != null);
+    html += `<tr><td>${s.n}</td><td>${v.length ? fmt1(v.reduce((a,b)=>a+b,0)/v.length) : '—'}</td><td>${v.filter(x => x >= 2).length}</td><td>${v.length}</td></tr>`;
+  }
+  html += `</table><h2>Evolución</h2>${chartSVG(dates, {hex:true, shade:e => e.env.includes('oficina')})}<div class="leg m">${SYMS.map(s => `<span><i style="background:${s.hex}"></i>${s.n}</span>`).join('')}<span>Fondo: días de oficina</span></div>`;
+  const use = S.settings.products.map(p => ({p, n: rec.filter(d => { const e = S.entries.get(d); return p.kind === 'champu' ? washedWith(e, p.id) : prodUsed(e, p.id); }).length})).filter(x => x.n);
+  html += `<h2>Productos usados</h2>` + (use.length ? `<table><tr><th>Producto</th><th>Días de uso</th></tr>${use.map(x => `<tr><td>${esc(x.p.name)}</td><td>${x.n}</td></tr>`).join('')}</table>` : '<p class="m">Sin registros.</p>');
+  const pats0 = computePatterns(0).filter(p => Math.abs(p.diff) >= 0.4).slice(0, 5), pats1 = computePatterns(1).filter(p => Math.abs(p.diff) >= 0.4).slice(0, 5);
+  const pl = (arr) => arr.length ? `<ul>${arr.map(f => `<li>${esc(f.fac)}: ${f.sym.n.toLowerCase()} ${f.diff > 0 ? 'más alto' : 'más bajo'} (${fmt1(f.mw)} frente a ${fmt1(f.mo)}; ${f.nw} y ${f.no} días)</li>`).join('')}</ul>` : '<p class="m">Sin diferencias claras.</p>';
+  html += `<h2>Coincidencias observadas</h2><p class="m">Calculadas sobre todo el registro. Son asociaciones, no causas.</p><b>Mismo día</b>${pl(pats0)}<b>Día siguiente</b>${pl(pats1)}`;
+  const flagged = rec.filter(d => S.entries.get(d).flags.length);
+  if (flagged.length) html += `<h2>Señales de alarma registradas</h2><ul>${flagged.map(d => `<li>${longD(d)}: ${S.entries.get(d).flags.map(k => (FLAGS.find(f => f.k === k) || {}).n).join(', ')}</li>`).join('')}</ul>`;
+  const fs = followStats(rec);
+  if (fs.length) html += `<h2>Cómo le ha ido tras duchas y picores</h2><table><tr><th>Situación</th><th>Mejor</th><th>Igual</th><th>Peor</th></tr>${fs.map(g => `<tr><td>${esc(g.k)}</td><td>${g.mejor}</td><td>${g.igual}</td><td>${g.peor}</td></tr>`).join('')}</table>`;
+  html += `<h2>Registro diario</h2><table><tr><th>Día</th>${SYMS.map(s => `<th>${s.n}</th>`).join('')}<th>Lugar</th><th>Productos</th><th>Duchas</th><th>Agua</th>${withMeals ? '<th>Comidas</th>' : ''}<th>Notas</th></tr>`;
+  for (const d of rec){
+    const e = S.entries.get(d);
+    const pr = Object.keys(e.prod).filter(k => e.prod[k] > 0).map(k => prodName(k) + (e.prod[k] > 1 ? ' ×' + e.prod[k] : ''));
+    for (const v of e.events) for (const m of (v.meds || [])) pr.push(prodName(m) + ' (' + (v.type === 'ducha' ? 'tras ducha' : 'en picor') + (v.time ? ' ' + v.time : '') + ')');
+
+    const du = showers(e).sort(byTime).map(v => (v.time ? v.time + ' ' : '') + (v.reason === 'picor' ? 'por picor' : 'ducha') + (v.hair ? ', pelo' + (v.shampoo ? ' (' + (v.shampoo === 'otro' ? 'otro' : prodName(v.shampoo)) + ')' : '') : '') + (v.fu ? ': ' + v.fu.ans : ''));
+    const ot = e.events.filter(v => v.type === 'picor' || v.type === 'otro').sort(byTime).map(v => (v.time ? v.time + ' ' : '') + evTitle(v) + (evDesc(v) ? ' (' + evDesc(v) + ')' : '') + (v.fu ? ': ' + v.fu.ans : ''));
+    const me = e.events.filter(v => v.type === 'comida').sort(byTime).map(v => (v.time ? v.time + ' ' : '') + v.what);
+    const nt = [ot.join('; '), e.notes].filter(Boolean).join('. ');
+    html += `<tr><td>${shortD(d)}</td>${SYMS.map(s => `<td>${e.sym[s.k] ?? '—'}</td>`).join('')}<td>${e.env.map(k => (ENVS.find(x => x.k === k) || {}).n).join(', ')}</td><td>${esc(pr.join(', '))}</td><td>${esc(du.join('; '))}</td><td>${e.water ?? '—'}</td>${withMeals ? `<td>${esc(me.join('; '))}</td>` : ''}<td>${esc(nt)}</td></tr>`;
+  }
+  html += `</table>`;
+  let ids = [];
+  if (photoMode === 'clave'){
+    const inR = photoList().filter(id => id.slice(0,10) >= start && id.slice(0,10) <= end);
+    if (S.settings.reference && S.photoKeys.has(S.settings.reference)) ids.push(S.settings.reference);
+    if (inR.length){ ids.push(inR[0]); ids.push(inR[inR.length - 1]); }
+    ids = [...new Set(ids)];
+  } else if (photoMode === 'manana'){
+    ids = rec.map(d => S.entries.get(d).photos.manana).filter(Boolean);
+  }
+  if (ids.length){
+    html += `<h2>Fotos</h2><div class="ph">`;
+    for (const id of ids){
+      const r = await DB.get('photos', id); if (!r) continue;
+      const [dd, sl] = id.split('_');
+      html += `<figure><img src="data:${r.type};base64,${b64(r.buf)}" alt=""><figcaption>${longD(dd)}, ${((SLOTS.find(s => s.k === sl) || {}).n || '').toLowerCase()}${S.settings.reference === id ? ' (referencia)' : ''}</figcaption></figure>`;
+    }
+    html += `</div>`;
+  }
+  html += `<p class="m" style="margin-top:24px">Generado con Diario de piel el ${longD(todayStr())} de ${todayStr().slice(0,4)}.</p></body></html>`;
+  return html;
+}
+async function viewInforme(main){
+  const st = h('input', {type:'date', value:addDays(todayStr(), -29), max:todayStr(), 'aria-label':'Desde'});
+  const en = h('input', {type:'date', value:todayStr(), max:todayStr(), 'aria-label':'Hasta'});
+  let mode = 'clave', meals = false;
+  const mealBox = h('div');
+  const drawMeal = () => { mealBox.innerHTML = ''; mealBox.append(h('div', {class:'toggle'}, h('span', {style:'font-weight:600'}, 'Incluir comidas'), sw(meals, () => { meals = !meals; drawMeal(); }, 'Incluir comidas'))); };
+  drawMeal();
+  const modes = [{k:'ninguna', n:'Sin fotos'},{k:'clave', n:'Referencia, primera y última'},{k:'manana', n:'Una por día (mañana)'}];
+  const modeBox = h('div');
+  const drawModes = () => { modeBox.innerHTML = ''; modeBox.append(chips(modes, m => m.k === mode, m => { mode = m.k; drawModes(); })); };
+  drawModes();
+  const go = async () => {
+    await flushSave();
+    const a = st.value, b = en.value;
+    if (!a || !b || a > b){ toast('Revisa las fechas'); return; }
+    toast('Preparando informe…');
+    const html = await buildReport(a, b, mode, meals);
+    const file = new File([html], `resumen-dermatologo-${a}-a-${b}.html`, {type:'text/html'});
+    const frame = h('iframe', {title:'Vista previa del informe'}); frame.srcdoc = html;
+    openSheet(h('h2', {style:'margin-bottom:10px'}, 'Informe listo'), frame,
+      h('button', {class:'btn', style:'margin-top:12px', onclick: () => shareFile(file)}, 'Compartir o guardar'),
+      h('button', {class:'btn sec', onclick: () => { try { frame.contentWindow.print(); } catch { toast('No se pudo imprimir desde aquí; usa Compartir'); } }}, 'Imprimir o PDF'),
+      h('button', {class:'btn sec', onclick: closeSheet}, 'Cerrar'));
+  };
+  main.append(block('Resumen para el dermatólogo', h('div', {class:'panel stack'},
+    h('div', null, h('div', {class:'lbl', style:'font-weight:600;margin-bottom:6px'}, 'Desde'), st),
+    h('div', null, h('div', {class:'lbl', style:'font-weight:600;margin-bottom:6px'}, 'Hasta'), en),
+    h('div', null, h('div', {class:'lbl', style:'font-weight:600;margin-bottom:6px'}, 'Fotos'), modeBox),
+    mealBox,
+    h('button', {class:'btn', onclick:go}, 'Crear informe'))),
+    h('p', {class:'caption'}, 'Incluye promedios, gráfica, productos usados, coincidencias observadas, cómo te fue tras duchas y picores, señales de alarma y el registro diario. Se comparte como página web que se abre en cualquier móvil u ordenador.'));
+}
+
+/* ---------- View: Ajustes ---------- */
+async function viewAjustes(main){
+  const re = () => viewAjustes(clearMain());
+  const lb = S.settings.lastBackup ? 'Última copia: ' + longD(ymd(new Date(S.settings.lastBackup))) + '.' : 'Todavía no has hecho ninguna copia.';
+  main.append(block('Copia de seguridad', h('div', {class:'panel stack'},
+    h('p', {style:'margin:0'}, lb + ' Guárdala en iCloud Drive para poder restaurarla en otro dispositivo.'),
+    h('button', {class:'btn', onclick: () => prepareBackup(true)}, 'Descargar copia completa'),
+    h('button', {class:'btn sec', onclick: () => prepareBackup(false)}, 'Descargar copia sin fotos (más ligera)'),
+    h('button', {class:'btn sec', onclick: () => { const i = $('#restoreInput'); i.value = ''; i.click(); }}, 'Restaurar desde una copia'))));
+
+  const list = h('div', {class:'panel'});
+  for (const p of S.settings.products){
+    list.append(h('div', {class:'field'},
+      h('div', null, h('div', {class:'lbl', style: p.suspended ? 'opacity:.6' : null}, p.name), h('div', {class:'caption'}, KINDS[p.kind] + (p.suspended ? ', suspendido' : ''))),
+      h('div', {class:'row'},
+        h('button', {class:'pill', onclick: async () => { p.suspended = !p.suspended; await saveSettings(); re(); }}, p.suspended ? 'Reactivar' : 'Suspender'),
+        h('button', {class:'pill', 'aria-label':'Eliminar ' + p.name, onclick: async () => {
+          if (await ask('¿Eliminar «' + p.name + '» de la lista? Los días en que lo marcaste lo conservarán.', [{label:'Eliminar', value:true, kind:'danger'},{label:'Cancelar', value:false, kind:'sec'}])){
+            S.settings.products = S.settings.products.filter(x => x.id !== p.id); await saveSettings(); re(); } }}, 'Quitar'))));
+  }
+  const nm = h('input', {type:'text', placeholder:'Nombre del producto', 'aria-label':'Nombre del producto'});
+  const kd = h('select', {'aria-label':'Tipo'}, Object.entries(KINDS).map(([k, v]) => h('option', {value:k}, v)));
+  main.append(block('Mis productos', list, h('div', {class:'panel stack', style:'margin-top:10px'}, nm, kd,
+    h('button', {class:'btn', onclick: async () => {
+      const n = nm.value.trim(); if (!n){ toast('Escribe un nombre'); return; }
+      S.settings.products.push({id:'p' + Date.now().toString(36), name:n, kind:kd.value}); await saveSettings(); toast('Producto añadido'); re();
+    }}, 'Añadir producto'))));
+
+  const info = h('p', {style:'margin:0'}, 'Calculando…');
+  if (navigator.storage && navigator.storage.estimate){
+    Promise.all([navigator.storage.estimate(), navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(null)]).then(([est, per]) => {
+      info.textContent = `${S.entries.size} días y ${S.photoKeys.size} fotos, unos ${mb(est.usage || 0)} en este dispositivo.` + (per === true ? ' Almacenamiento protegido.' : '');
+    }).catch(() => { info.textContent = `${S.entries.size} días y ${S.photoKeys.size} fotos.`; });
+  } else info.textContent = `${S.entries.size} días y ${S.photoKeys.size} fotos.`;
+  main.append(block('Almacenamiento', h('div', {class:'panel stack'}, info,
+    h('p', {class:'caption', style:'margin:0'}, 'Tus datos solo están en este dispositivo. Si borras la app de la pantalla de inicio o los datos de sitios web, se borran: haz copias.'))));
+
+  main.append(block('Borrar datos', h('div', {class:'panel stack'},
+    h('button', {class:'btn danger', onclick: async () => {
+      if (!await ask('Se borrarán todos los días y fotos de este dispositivo. ¿Has hecho una copia?', [{label:'Sí, continuar', value:true, kind:'danger'},{label:'Cancelar', value:false, kind:'sec'}])) return;
+      if (!await ask('¿Seguro? Esta acción no se puede deshacer.', [{label:'Borrar todo', value:true, kind:'danger'},{label:'Cancelar', value:false, kind:'sec'}])) return;
+      await DB.clear('entries'); await DB.clear('photos'); for (const id of [...S.urls.keys()]) dropURL(id);
+      S.settings = defaultSettings(); await saveSettings(); await loadAll(); toast('Datos borrados'); S.tab = 'hoy'; render();
+    }}, 'Borrar todos los datos'))));
+  main.append(h('p', {class:'caption'}, 'Diario de piel. Funciona sin conexión. Las recomendaciones son orientativas y no sustituyen a tu médico.'));
+}
+
+/* ---------- Render ---------- */
+function clearMain(){ const m = $('#view'); m.innerHTML = ''; return m; }
+function render(){
+  renderTop();
+  const m = clearMain();
+  ({hoy:viewHoy, evo:viewEvo, fotos:viewFotos, informe:viewInforme, ajustes:viewAjustes})[S.tab](m);
+}
+async function loadAll(){
+  const meta = await DB.get('meta', 'settings');
+  S.settings = meta ? {...defaultSettings(), ...meta.value} : defaultSettings();
+  if (!meta) await saveSettings();
+  S.entries = new Map((await DB.all('entries')).map(e => [e.date, norm(e)]));
+  // Kelual DS crema venía por defecto por error: se quita si nunca se ha usado
+  if (S.settings.products.some(p => p.id === 'kelual_crema') && ![...S.entries.values()].some(e => prodUsed(e, 'kelual_crema'))){
+    S.settings.products = S.settings.products.filter(p => p.id !== 'kelual_crema'); await saveSettings();
+  }
+  S.photoKeys = new Set(await DB.keys('photos'));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSave();
+  else if (S.followToday && S.date !== todayStr()){ S.date = todayStr(); if (S.tab === 'hoy') render(); }
+});
+
+(async function init(){
+  try {
+    await DB.open(); await loadAll();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    render();
+  } catch(err){
+    $('#view').append(h('div', {class:'panel'}, 'No se pudo abrir el almacenamiento del dispositivo. Si estás en modo privado, ábrela en modo normal.'));
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
