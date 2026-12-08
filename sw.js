@@ -1,6 +1,6 @@
 // Diario de piel: funciona sin conexión guardando la app en caché.
 // Si cambias index.html, sube también este archivo cambiando la versión.
-const CACHE = 'diario-piel-v3';
+const CACHE = 'diario-piel-v5';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
